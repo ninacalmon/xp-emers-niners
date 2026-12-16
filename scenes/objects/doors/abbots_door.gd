@@ -20,6 +20,7 @@ signal opening
 var is_open: bool = false
 var _r_closed_y: float = 0.0
 var _l_closed_y: float = 0.0
+var _busy: bool = false
 
 @onready var open_audio_stream_player: AudioStreamPlayer = $OpenAudioStreamPlayer
 
@@ -30,7 +31,16 @@ func _ready() -> void:
 	_l_closed_y = l_door_pivot.rotation.y
 
 
-func trigger():
+func trigger() -> void:
+	if _busy:
+		return
+
+	_busy = true
+	await _handle_trigger()
+	_busy = false
+
+
+func _handle_trigger() -> void:
 	if locked:
 		if unlockeable and InventoryManager.selected_item == wanted_item:
 			locked = false
@@ -82,8 +92,8 @@ func shake_door() -> void:
 	var shake_amount: float = deg_to_rad(3.0)
 	var shake_duration: float = 0.06
 
-	var r_original: float = r_door_pivot.rotation.y
-	var l_original: float = l_door_pivot.rotation.y
+	var r_original: float = _r_closed_y
+	var l_original: float = _l_closed_y
 
 	var tween: Tween = create_tween()
 

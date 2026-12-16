@@ -23,22 +23,32 @@ extends ActionTrigger
 @export var qte_max_misses: int = 3
 
 var is_open: bool = false
+var _busy: bool = false
 var _picking: bool = false
+var _closed_y: float = 0.0
 
 @onready var open_audio_stream_player: AudioStreamPlayer = $OpenAudioStreamPlayer
 
+
 func _ready() -> void:
 	super()
+
+	_closed_y = mesh_instance_3d.rotation.y
 
 	if flip and collision_shape_3d != null:
 		interaction_area.position.z = flipped_area_z
 
 
-
 func trigger() -> void:
-	if _picking:
+	if _busy:
 		return
 
+	_busy = true
+	await _handle_trigger()
+	_busy = false
+
+
+func _handle_trigger() -> void:
 	if locked:
 		var selected: ItemRes = InventoryManager.selected_item
 
@@ -88,6 +98,10 @@ func _try_lockpick() -> void:
 
 
 func relock() -> void:
+	# Wait for the door to stop moving, but not for an active lockpick QTE
+	while _busy and not _picking:
+		await get_tree().process_frame
+
 	if is_open:
 		await close_door()
 	locked = true
@@ -107,7 +121,7 @@ func open_door() -> void:
 	collision_shape_3d.disabled = true
 
 	var direction: float = -1.0 if flip else 1.0
-	var target_angle: float = deg_to_rad(open_rotation) * direction
+	var target_angle: float = _closed_y + deg_to_rad(float(open_rotation)) * direction
 
 	var tween: Tween = create_tween()
 	tween.set_ease(Tween.EASE_IN)
@@ -124,7 +138,7 @@ func close_door() -> void:
 
 	var tween: Tween = create_tween()
 	tween.set_ease(Tween.EASE_IN)
-	tween.tween_property(mesh_instance_3d, "rotation:y", deg_to_rad(0), speed)
+	tween.tween_property(mesh_instance_3d, "rotation:y", _closed_y, speed)
 
 	await tween.finished
 
@@ -132,14 +146,13 @@ func close_door() -> void:
 
 
 func shake_door() -> void:
-	var original_rotation: float = mesh_instance_3d.rotation.y
 	var shake_amount: float = deg_to_rad(3.0)
 	var shake_duration: float = 0.06
 
 	var tween: Tween = create_tween()
-	tween.tween_property(mesh_instance_3d, "rotation:y", original_rotation + shake_amount, shake_duration)
-	tween.tween_property(mesh_instance_3d, "rotation:y", original_rotation - shake_amount, shake_duration)
-	tween.tween_property(mesh_instance_3d, "rotation:y", original_rotation + shake_amount * 0.5, shake_duration)
-	tween.tween_property(mesh_instance_3d, "rotation:y", original_rotation, shake_duration)
+	tween.tween_property(mesh_instance_3d, "rotation:y", _closed_y + shake_amount, shake_duration)
+	tween.tween_property(mesh_instance_3d, "rotation:y", _closed_y - shake_amount, shake_duration)
+	tween.tween_property(mesh_instance_3d, "rotation:y", _closed_y + shake_amount * 0.5, shake_duration)
+	tween.tween_property(mesh_instance_3d, "rotation:y", _closed_y, shake_duration)
 
 	await tween.finished

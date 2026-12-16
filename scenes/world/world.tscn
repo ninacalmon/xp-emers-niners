@@ -136,7 +136,7 @@ volumetric_fog_emission = Color(0.16, 0.16, 0.16, 1)
 volumetric_fog_gi_inject = 0.08
 volumetric_fog_length = 16.1
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_0n6td"]
+[sub_resource type="ViewportTexture" id="ViewportTexture_1n8ra"]
 viewport_path = NodePath("SubViewportSprite")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_u0ka6"]
@@ -206,19 +206,19 @@ size = Vector3(0.43078613, 3.411621, 18.387678)
 [sub_resource type="BoxShape3D" id="BoxShape3D_sh7a8"]
 size = Vector3(0.43078613, 5.815674, 31.34771)
 
+[sub_resource type="ViewportTexture" id="ViewportTexture_0n6td"]
+viewport_path = NodePath("SubViewportSprite")
+
 [sub_resource type="ViewportTexture" id="ViewportTexture_bmoad"]
 viewport_path = NodePath("SubViewportSprite")
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_mb8w1"]
-viewport_path = NodePath("SubViewportSprite")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_oo0aq"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mb8w1"]
 resource_local_to_scene = true
 render_priority = -1
 shader = ExtResource("13_goy61")
-shader_parameter/sprite_texture = SubResource("ViewportTexture_mb8w1")
+shader_parameter/sprite_texture = SubResource("ViewportTexture_bmoad")
 
-[sub_resource type="ViewportTexture" id="ViewportTexture_olhon"]
+[sub_resource type="ViewportTexture" id="ViewportTexture_oo0aq"]
 viewport_path = NodePath("SubViewportSprite")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_cdpwx"]
@@ -1516,7 +1516,7 @@ environment = SubResource("Environment_t634p")
 [node name="Camera3D" type="Camera3D" parent="VisualConfig" unique_id=1834340419]
 unique_name_in_owner = true
 physics_interpolation_mode = 1
-transform = Transform3D(0.99994403, -0.000852375, 0.010548445, 5.3834934e-05, 0.9971479, 0.07547199, -0.010582691, -0.075467184, 0.9970922, 68.86091, 2.7890902, 1.6833677)
+transform = Transform3D(0.99994123, -0.0008608627, 0.010807756, 4.4734257e-05, 0.99716187, 0.07528741, -0.010841894, -0.07528249, 0.99710333, 68.86094, 2.7891498, 1.6833667)
 top_level = true
 cull_mask = 1048031
 size = 62.088
@@ -1546,11 +1546,11 @@ omni_range = 20.153
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.082743, 1.6670088, -3.19987)
 
 [node name="Camera3D" parent="Church/ConfessionalBooth" index="2" unique_id=430217490]
-transform = Transform3D(0.99994403, -0.00085322396, 0.010548423, 5.4681346e-05, 0.9971479, 0.07547217, -0.010582732, -0.075467356, 0.9970922, 68.86091, 2.7890902, 1.6833681)
+transform = Transform3D(0.99994123, -0.00086039805, 0.010808516, 4.421891e-05, 0.9971619, 0.075286925, -0.010842618, -0.075282015, 0.9971034, 68.86094, 2.7891498, 1.6833665)
 top_level = true
 
 [node name="Sprite3D" parent="Church/ConfessionalBooth/Confessor" parent_id_path=PackedInt32Array(321162436, 1758948578) index="0" unique_id=415751236]
-texture = SubResource("ViewportTexture_0n6td")
+texture = SubResource("ViewportTexture_1n8ra")
 
 [node name="SecondFloor2" type="Node3D" parent="Church" unique_id=1860471051]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.12908, 0, 0)
@@ -1725,11 +1725,11 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.78419, 0.9976957, -5.94999)
 
 [node name="Sprite3D" parent="Characters/Sanson" index="0" unique_id=415751236]
-texture = SubResource("ViewportTexture_bmoad")
+texture = SubResource("ViewportTexture_0n6td")
 
 [node name="Outline" parent="Characters/Sanson/Sprite3D" index="0" unique_id=1631064389]
-material_overlay = SubResource("ShaderMaterial_oo0aq")
-texture = SubResource("ViewportTexture_olhon")
+material_overlay = SubResource("ShaderMaterial_mb8w1")
+texture = SubResource("ViewportTexture_oo0aq")
 
 [node name="AstrolablusPuzzle" parent="Characters" unique_id=572576743 instance=ExtResource("14_m114p")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.17525, 0.89560485, -7.2601056)
@@ -1906,7 +1906,7 @@ noise_emitter_layer = 1
 metadata/_custom_type_script = "uid://csjccrhj5wnx7"
 
 [node name="CloseUpCamera" type="Node3D" parent="Cutscenes/StartingCutscene" unique_id=1789459155 node_paths=PackedStringArray("follow_target", "look_at_target")]
-transform = Transform3D(-0.80210936, 0, 0, 0, 0.68254006, 0.7308435, 0, 0.7308429, -0.6825405, 31.976969, 4.5308065, -13.0020275)
+transform = Transform3D(-0.7980194, 0, 0, 0, 0.8826757, -0.4699747, 0, -0.46997437, -0.8826764, 31.976969, 4.116524, -13.0710745)
 top_level = true
 script = ExtResource("28_phx5y")
 follow_mode = 5
