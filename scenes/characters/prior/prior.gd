@@ -3,9 +3,16 @@ extends CharacterBody3D
 const REPATH_INTERVAL: float = 0.25
 const STUCK_CHECK_INTERVAL: float = 0.5
 const STUCK_MIN_DISTANCE: float = 0.15
-const STUCK_MAX_STRIKES: int = 3
 const ACCELERATION: float = 20.0
 const STEP_HEIGHT: float = 0.35
+const STUCK_MAX_STRIKES: int = 10
+const UNSTICK_DURATION: float = 0.4
+const ESCAPE_DISTANCE: float = 1.0
+const SKIP_DISTANCE: float = 1.0
+
+enum Unstick { SIDE_RIGHT, SIDE_LEFT, BACK, GHOST, SKIP }
+
+
 
 @export var player_detection: Area3D
 @export var player_outside_pos: Marker3D
@@ -110,6 +117,7 @@ func start_cutscene() -> void:
 		await catch_player()
 
 
+
 func _first_meeting():
 	animated_sprite_2d.play("BELL_RUN")
 	await move_towards_target(approach_speed_cutscene, stop_distance_cutscene)
@@ -152,14 +160,16 @@ func _play_dialogue(cue: String):
 	await get_tree().create_timer(1.5).timeout
 
 
-
-func move_towards_target(speed: float, stop_dist: float, target: Node3D = player, interruptible: bool = false) -> bool:
+func move_towards_target(speed: float, stop_dist: float, target: Node3D = player, interruptible: bool = false, can_give_up: bool = false) -> bool:
 	var delta_time: float = get_physics_process_delta_time()
 	var nav_map: RID = nav_agent.get_navigation_map()
 
 	var repath_timer: float = 0.0
 	var stuck_timer: float = 0.0
 	var stuck_strikes: int = 0
+	var unstick_timer: float = 0.0
+	var unstick_mode: Unstick = Unstick.SIDE_RIGHT
+	var stuck_origin: Vector3 = global_position
 	var last_check_pos: Vector3 = global_position
 
 	while true:
@@ -176,48 +186,106 @@ func move_towards_target(speed: float, stop_dist: float, target: Node3D = player
 		if to_target.length() <= stop_dist:
 			break
 
-		# Repath only a few times per second, snapped to the navmesh
 		repath_timer -= delta_time
 		if repath_timer <= 0.0:
 			repath_timer = REPATH_INTERVAL
 			nav_agent.target_position = NavigationServer3D.map_get_closest_point(nav_map, target.global_position)
-
-		# Stuck detection
-		stuck_timer += delta_time
-		if stuck_timer >= STUCK_CHECK_INTERVAL:
-			stuck_timer = 0.0
-			var moved: float = (global_position - last_check_pos).length()
-			last_check_pos = global_position
-			if moved < STUCK_MIN_DISTANCE:
-				stuck_strikes += 1
-				repath_timer = 0.0 # force a fresh path
-				if stuck_strikes >= STUCK_MAX_STRIKES:
-					velocity = Vector3.ZERO
-					return false
-			else:
-				stuck_strikes = 0
 
 		var next_pos: Vector3 = nav_agent.get_next_path_position()
 		var direction: Vector3 = next_pos - global_position
 		direction.y = 0.0
 		direction = direction.normalized()
 
-		# Smooth acceleration instead of instant velocity
-		var desired: Vector3 = direction * speed
-		velocity.x = move_toward(velocity.x, desired.x, ACCELERATION * delta_time)
-		velocity.z = move_toward(velocity.z, desired.z, ACCELERATION * delta_time)
+		# Only forget the strikes once he has really left the bad spot
+		var from_origin: Vector3 = global_position - stuck_origin
+		from_origin.y = 0.0
+		if stuck_strikes > 0 and from_origin.length() > ESCAPE_DISTANCE:
+			stuck_strikes = 0
 
-		if not is_on_floor():
-			velocity += get_gravity() * delta_time
+		if unstick_timer <= 0.0:
+			stuck_timer += delta_time
 
-		if is_on_floor():
-			_try_step_up(direction)
+		if stuck_timer >= STUCK_CHECK_INTERVAL:
+			stuck_timer = 0.0
+			var offset: Vector3 = global_position - last_check_pos
+			offset.y = 0.0
+			last_check_pos = global_position
+			if offset.length() < STUCK_MIN_DISTANCE:
+				if can_give_up:
+					velocity = Vector3.ZERO
+					return false
+				if stuck_strikes == 0:
+					stuck_origin = global_position
+				unstick_mode = (stuck_strikes % Unstick.size()) as Unstick
+				stuck_strikes += 1
+				repath_timer = 0.0
+				if unstick_mode == Unstick.SKIP:
+					_skip_ahead(SKIP_DISTANCE)
+				else:
+					unstick_timer = UNSTICK_DURATION
 
-		move_and_slide()
+		var move_dir: Vector3 = direction
+		var ghosting: bool = false
+
+		if unstick_timer > 0.0:
+			unstick_timer -= delta_time
+			var side: Vector3 = direction.cross(Vector3.UP)
+			match unstick_mode:
+				Unstick.SIDE_RIGHT:
+					move_dir = (side + direction * 0.3).normalized()
+				Unstick.SIDE_LEFT:
+					move_dir = (-side + direction * 0.3).normalized()
+				Unstick.BACK:
+					move_dir = -direction
+				Unstick.GHOST:
+					ghosting = true
+
+		if ghosting:
+			var flat_next: Vector3 = Vector3(next_pos.x, global_position.y, next_pos.z)
+			global_position = global_position.move_toward(flat_next, speed * delta_time)
+			velocity = Vector3.ZERO
+		else:
+			var desired: Vector3 = move_dir * speed
+			velocity.x = move_toward(velocity.x, desired.x, ACCELERATION * delta_time)
+			velocity.z = move_toward(velocity.z, desired.z, ACCELERATION * delta_time)
+
+			if not is_on_floor():
+				velocity += get_gravity() * delta_time
+			else:
+				_try_step_up(move_dir)
+
+			move_and_slide()
+
 		await get_tree().physics_frame
 
 	velocity = Vector3.ZERO
 	return true
+
+
+func _skip_ahead(distance: float) -> void:
+	var path: PackedVector3Array = nav_agent.get_current_navigation_path()
+	var remaining: float = distance
+
+	for i: int in range(nav_agent.get_current_navigation_path_index(), path.size()):
+		var point: Vector3 = Vector3(path[i].x, global_position.y, path[i].z)
+		var step: float = global_position.distance_to(point)
+		global_position = global_position.move_toward(point, remaining)
+		remaining -= step
+		if remaining <= 0.0:
+			return
+
+
+func run_and_hide() -> void:
+	var reached: bool = await move_towards_target(10.0, 1.0, prior_hidden_pos, false, true)
+	is_disabled = true
+
+	if not reached:
+		# Vanish right away and stop blocking the player
+		hide()
+		collision_layer = 0
+		collision_mask = 0
+
+	DialogueData.hide_after_dialogue(self)
 
 
 func catch_player() -> void:
@@ -255,11 +323,6 @@ func _trigger_open_gates() -> void:
 			gate.trigger()
 
 
-func run_and_hide():
-	await move_towards_target(10, 1, prior_hidden_pos)
-	is_disabled = true
-
-	DialogueData.hide_after_dialogue(self)
 
 
 func _cancel_lockpick() -> void:
